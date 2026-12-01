@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Fiyat Listesi Hazırlayıcı
+Teklif Hazırla
 -------------------------
 Excel'deki ürün listesinden (i-stil, Arche ... her marka ayrı sayfada; kod, UBB, ad,
 Peşin / Bayi / Doğrudan Temin / İhale fiyatları) formülle uğraşmadan
@@ -30,10 +30,20 @@ import fiyat_core as core
 import guncelleme
 import surum
 
-APP_TITLE = "Fiyat Listesi Hazırlayıcı"
+APP_TITLE = "Teklif Hazırla"
 SOURCE_SHORTCUTS = {"pesin": "Ctrl+1", "bayi": "Ctrl+2", "dt": "Ctrl+3", "ihale": "Ctrl+4"}
 DEFAULT_COLS = ["sira", "ad", "adet", "birim_fiyat", "tutar"]
 DEFAULT_TEMPLATE = os.path.join(APP_DIR, "sablon_teklif.docx")
+SYNC_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "FiyatListesi")
+SYNC_TEMPLATE = os.path.join(SYNC_DIR, "sablon_teklif.docx")   # GitHub'dan güncellenen şablon
+
+
+def auto_template():
+    """Elle şablon seçilmediyse kullanılacak şablon: önce GitHub'dan gelen, yoksa program klasöründeki."""
+    for p in (SYNC_TEMPLATE, DEFAULT_TEMPLATE):
+        if os.path.exists(p):
+            return p
+    return ""
 QTY_WARN = "Adet tam sayı olmalı (1, 2, 3, 100 gibi)."
 
 
@@ -437,9 +447,8 @@ class App:
         style.configure("Big.TLabel", font=("", 11, "bold"))
         style.configure("Accent.TButton", font=("", 10, "bold"))
 
-        tpl = self.cfg.get("template")
-        if not tpl or not os.path.exists(tpl):
-            tpl = DEFAULT_TEMPLATE if os.path.exists(DEFAULT_TEMPLATE) else ""
+        custom = self.cfg.get("template_custom")
+        tpl = custom if custom and os.path.exists(custom) else auto_template()
         self.template_var = tk.StringVar(value=tpl)
 
         self.file_var = tk.StringVar(value="Henüz ürün dosyası seçilmedi")
@@ -492,6 +501,7 @@ class App:
         if guncelleme.is_frozen():
             guncelleme.cleanup()
         root.after(1500, lambda: self.check_updates(silent=True))
+        root.after(2500, lambda: self.sync_template(silent=True))
 
     # ------------------------------------------------------------------ UI
     def build_ui(self):
@@ -501,7 +511,8 @@ class App:
         ttk.Button(bar, text="Excel Dosyası Seç...", command=self.choose_file).pack(side="left")
         ttk.Button(bar, text="Yenile", command=self.reload_file).pack(side="left", padx=4)
         ttk.Button(bar, text="Sütunlar...", command=self.open_mapping).pack(side="left")
-        ttk.Button(bar, text="Güncellemeleri denetle", command=self.check_updates).pack(side="right")
+        ttk.Button(bar, text="Güncellemeleri denetle",
+                   command=lambda: (self.check_updates(), self.sync_template(silent=False))).pack(side="right")
         ttk.Label(bar, text="Sürüm " + surum.VERSION, foreground="#777").pack(side="right", padx=8)
         ttk.Label(bar, textvariable=self.file_var, foreground="#444").pack(side="left", padx=10)
 
@@ -591,7 +602,10 @@ class App:
         tpl.pack(fill="x", pady=(6, 0))
         self.template_label = ttk.Label(tpl, text="", foreground="#335")
         self.template_label.pack(anchor="w")
-        ttk.Button(tpl, text="Şablonu değiştir...", command=self.choose_template).pack(fill="x", pady=(2, 0))
+        tr_ = ttk.Frame(tpl)
+        tr_.pack(fill="x", pady=(2, 0))
+        ttk.Button(tr_, text="Başka şablon seç...", command=self.choose_template).pack(side="left", fill="x", expand=True)
+        ttk.Button(tr_, text="Otomatik", command=self.use_auto_template).pack(side="left", padx=(4, 0))
         self.update_template_label()
 
         # ---------------- sol: ürün ekleme + tablo
@@ -881,17 +895,61 @@ class App:
     # ------------------------------------------------------------ şablon
     def update_template_label(self):
         t = self.template_var.get()
-        self.template_label.configure(
-            text=os.path.basename(t) if t else "(seçilmedi - PDF düz biçimde çıkar)", wraplength=270)
+        if not t:
+            txt = "(şablon yok - PDF düz biçimde çıkar)"
+        elif self.cfg.get("template_custom"):
+            txt = "%s\n(elle seçildi, otomatik güncellenmez)" % os.path.basename(t)
+        else:
+            txt = "%s\n(GitHub'dan otomatik güncellenir)" % os.path.basename(t)
+        self.template_label.configure(text=txt, wraplength=270, justify="left")
 
     def choose_template(self):
         init = os.path.dirname(self.template_var.get()) or APP_DIR
         path = filedialog.askopenfilename(title="Antetli teklif şablonunu (Word) seçin", initialdir=init,
                                           filetypes=[("Word belgesi", "*.docx")])
         if path:
+            self.cfg["template_custom"] = path
             self.template_var.set(path)
             self.update_template_label()
             self.save_config()
+
+    def use_auto_template(self):
+        self.cfg["template_custom"] = None
+        self.template_var.set(auto_template())
+        self.update_template_label()
+        self.save_config()
+        self.status_var.set("Otomatik güncellenen şablon kullanılıyor.")
+
+    def sync_template(self, silent=True):
+        """GitHub'daki antetli şablon değiştiyse indirir (sadece durum çubuğunda bilgi verir)."""
+        src = surum.UPDATE_SOURCE
+        if not src:
+            return
+
+        def checked(ok, info):
+            if not ok or not info:
+                if not silent:
+                    self.status_var.set("Şablon denetlenemedi." if not ok else "GitHub'da şablon bulunamadı.")
+                return
+            if info["id"] == self.cfg.get("template_id") and os.path.exists(SYNC_TEMPLATE):
+                if not silent:
+                    self.status_var.set("Antetli şablon güncel.")
+                return
+            self.run_bg(lambda: guncelleme.download_file(info["url"], SYNC_TEMPLATE, magic=b"PK"),
+                        lambda ok2, val: downloaded(ok2, val, info))
+
+        def downloaded(ok, val, info):
+            if not ok:
+                self.status_var.set("Yeni şablon indirilemedi (dosya Word'de açıksa kapatın): %s" % val)
+                return
+            self.cfg["template_id"] = info["id"]
+            if not self.cfg.get("template_custom"):
+                self.template_var.set(SYNC_TEMPLATE)
+                self.update_template_label()
+            self.save_config()
+            self.status_var.set("Antetli şablon GitHub'dan güncellendi.")
+
+        self.run_bg(lambda: guncelleme.template_info(src), checked)
 
     # ------------------------------------------------------------ dosya
     def choose_file(self):
@@ -1548,7 +1606,7 @@ class App:
                             if self.col_vars.get(k) is not None and self.col_vars[k].get()]
         if self.cat:
             c["enabled_sheets"] = sorted(self.cat.enabled)
-        c["template"] = self.template_var.get()
+        c["template_custom"] = self.cfg.get("template_custom")
         c["to_tl"] = self.to_tl_var.get()
         c["rate_type"] = self.rate_type_key()
         c["rates"] = {k: v for k, v in self.money().rates.items() if k != "TL"}

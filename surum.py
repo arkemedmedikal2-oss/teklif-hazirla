@@ -5,7 +5,7 @@
 VERSION = "1.0.0"
 
 # Güncellemelerin alınacağı yer. GitHub'da derlenirken otomatik doldurulur
-# (ör. "github:kullaniciadi/fiyat-listesi"). Kendi web sitenizden dağıtmak isterseniz
+# (ör. "github:kullaniciadi/teklif-hazirla"). Kendi web sitenizden dağıtmak isterseniz
 # surum.json dosyasının adresini de yazabilirsiniz.
 UPDATE_SOURCE = ""
 

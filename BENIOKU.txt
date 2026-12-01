@@ -1,15 +1,15 @@
-﻿FİYAT LİSTESİ HAZIRLAYICI - KULLANIM
+﻿TEKLİF HAZIRLA - KULLANIM
 ====================================
 
 KURULUM (bir kere yapılır)
 --------------------------
-1) Bu klasörü bilgisayarda kalıcı bir yere çıkarın (ör. Belgeler\FiyatListesi).
+1) Bu klasörü bilgisayarda kalıcı bir yere çıkarın (ör. Belgeler\TeklifHazirla).
 2) "Baslat.bat" dosyasına çift tıklayın.
    - Python yoksa indirme sayfası açılır. Python'u kurun; kurulumun ilk
      ekranında "Add python.exe to PATH" kutusunu işaretleyin. Sonra
      Baslat.bat'a tekrar çift tıklayın.
    - İlk açılışta gerekli eklentiler internetten kendiliğinden kurulur.
-3) İsterseniz "Exe_Yap.bat" ile tek dosyalık FiyatListesi.exe oluşturun.
+3) İsterseniz "Exe_Yap.bat" ile tek dosyalık TeklifHazirla.exe oluşturun.
    Exe'yi başka bilgisayara taşırken sablon_teklif.docx dosyasını da aynı
    klasöre koyun.
 

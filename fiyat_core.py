@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Fiyat Listesi Hazırlayıcı - çekirdek işlemler
+Teklif Hazırla - çekirdek işlemler
 (Excel okuma, çok sayfa/marka desteği, sütun tanıma, fiyat hesaplama,
  Excel / PDF / Word-şablon çıktısı)
 Arayüzden bağımsızdır; fiyat_listesi.pyw bu modülü kullanır.

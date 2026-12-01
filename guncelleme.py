@@ -5,7 +5,7 @@ Otomatik güncelleme
 Program açılırken (veya 'Güncellemeleri denetle' ile) yeni sürüm var mı diye bakar.
 Kaynak:
   "github:kullanici/depo"            -> GitHub'daki son yayın (Release) ve içindeki .exe
-  "https://.../surum.json"           -> {"version": "1.2.0", "url": "FiyatListesi.exe", "notes": "..."}
+  "https://.../surum.json"           -> {"version": "1.2.0", "url": "TeklifHazirla.exe", "notes": "..."}
 Sadece EXE olarak çalışırken kendini değiştirir; .pyw ile çalışırken sadece haber verir.
 """
 import json
@@ -14,10 +14,11 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 
-USER_AGENT = "FiyatListesi-Guncelleme"
+USER_AGENT = "TeklifHazirla-Guncelleme"
 
 
 def vtuple(v):
@@ -89,6 +90,51 @@ def download(url, dest, progress=None, timeout=60):
     if total and os.path.getsize(part) != total:
         os.remove(part)
         raise ValueError("İndirme yarım kaldı.")
+    os.replace(part, dest)
+    return dest
+
+
+def template_info(source, name="sablon_teklif.docx", timeout=10):
+    """GitHub deposundaki antetli şablonun kimliği (sha) ve indirme adresi; yoksa None."""
+    source = (source or "").strip()
+    if source.startswith("github:"):
+        repo = source[len("github:"):].strip().strip("/")
+        url = "https://api.github.com/repos/%s/contents/%s" % (repo, urllib.parse.quote(name))
+        try:
+            data = json.loads(_get(url, timeout))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:          # depoda şablon yok
+                return None
+            raise
+        if not isinstance(data, dict) or not data.get("download_url"):
+            return None
+        return {"id": data.get("sha"), "url": data["download_url"]}
+    if source:
+        data = json.loads(_get(source, timeout))
+        u = data.get("sablon_url")
+        if not u:
+            return None
+        u = urllib.parse.urljoin(source, u)
+        return {"id": str(data.get("sablon_surum") or u), "url": u}
+    return None
+
+
+def download_file(url, dest, magic=None, timeout=60):
+    """Dosyayı indirip dest'e koyar. magic verilirse dosyanın başı onunla başlamalı (docx: b'PK')."""
+    os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
+    part = dest + ".part"
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(part, "wb") as f:
+        while True:
+            chunk = r.read(256 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+    with open(part, "rb") as f:
+        head = f.read(len(magic) if magic else 0)
+    if magic and head != magic:
+        os.remove(part)
+        raise ValueError("İndirilen dosya bozuk.")
     os.replace(part, dest)
     return dest
 
