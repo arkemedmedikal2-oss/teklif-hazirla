@@ -1,5 +1,3 @@
-# Kod GitHub'a yüklendiğinde Windows EXE'sini derler ve yeni sürüm olarak yayınlar.
-# surum.py içindeki VERSION numarası daha önce yayınlanmadıysa çalışır.
 name: EXE derle ve yayinla
 
 on:
@@ -62,7 +60,7 @@ jobs:
 
       - name: EXE olustur
         if: steps.ver.outputs.exists == '0'
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --collect-data docx --name FiyatListesi fiyat_listesi.pyw
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --collect-data docx --name TeklifHazirla fiyat_listesi.pyw
 
       - name: Yayinla
         if: steps.ver.outputs.exists == '0'
@@ -71,5 +69,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python -c "import surum; open('notlar.txt', 'w', encoding='utf-8').write(surum.NOTES)"
-          gh release create "v${{ steps.ver.outputs.version }}" dist/FiyatListesi.exe \
+          gh release create "v${{ steps.ver.outputs.version }}" dist/TeklifHazirla.exe \
             --title "Surum ${{ steps.ver.outputs.version }}" --notes-file notlar.txt
