@@ -34,7 +34,7 @@ jobs:
           echo "Surum: $VER"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           if gh release view "v$VER" > /dev/null 2>&1; then
-            echo "v$VER zaten yayinlanmis; surum.py icindeki VERSION buyutulmeden yeni EXE yayinlanmaz."
+            echo "::warning title=Yeni surum yayinlanmadi::v$VER zaten yayinlanmis. Yeni EXE icin surum.py icindeki VERSION numarasini buyutun (or. $VER -> bir sonraki)."
             echo "exists=1" >> "$GITHUB_OUTPUT"
           else
             echo "exists=0" >> "$GITHUB_OUTPUT"
@@ -56,7 +56,7 @@ jobs:
 
       - name: Gerekli paketleri kur
         if: steps.ver.outputs.exists == '0'
-        run: python -m pip install --upgrade pip pyinstaller openpyxl reportlab python-docx
+        run: python -m pip install --upgrade pip pyinstaller openpyxl reportlab python-docx truststore certifi
 
       - name: EXE olustur
         if: steps.ver.outputs.exists == '0'
