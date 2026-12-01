@@ -26,6 +26,7 @@ else:
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+import ag
 import fiyat_core as core
 import guncelleme
 import surum
@@ -746,8 +747,7 @@ class App:
         self._update_busy = False
         if not ok:
             if not silent:
-                messagebox.showwarning(APP_TITLE, "Güncelleme denetlenemedi (internet bağlantısını kontrol edin).\n\n%s"
-                                       % info)
+                messagebox.showwarning(APP_TITLE, "Güncelleme denetlenemedi.\n\n%s" % ag.error_text(info))
                 self.status_var.set("Güncelleme denetlenemedi.")
             return
         if not info or not guncelleme.is_newer(info.get("version"), surum.VERSION):
@@ -792,7 +792,8 @@ class App:
     def _update_downloaded(self, ok, val):
         self._update_busy = False
         if not ok:
-            messagebox.showerror(APP_TITLE, "Yeni sürüm indirilemedi:\n%s\n\nDaha sonra tekrar deneyin." % val)
+            messagebox.showerror(APP_TITLE, "Yeni sürüm indirilemedi:\n%s\n\nDaha sonra tekrar deneyin."
+                                 % ag.error_text(val))
             self.status_var.set("Güncelleme indirilemedi.")
             return
         try:
@@ -869,7 +870,7 @@ class App:
         else:
             if not silent:
                 messagebox.showwarning(APP_TITLE, "TCMB kurları alınamadı (internet bağlantısını kontrol edin).\n"
-                                                  "Kurları elle de yazabilirsiniz.\n\n%s" % val)
+                                                  "Kurları elle de yazabilirsiniz.\n\n%s" % ag.error_text(val))
             self.status_var.set("TCMB kurları alınamadı; kayıtlı / elle girilen kurlar kullanılıyor.")
 
     def money(self):

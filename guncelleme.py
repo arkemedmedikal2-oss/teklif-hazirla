@@ -18,6 +18,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import ag
+
 USER_AGENT = "TeklifHazirla-Guncelleme"
 
 
@@ -37,7 +39,7 @@ def is_frozen():
 def _get(url, timeout):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
                                                "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ag.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
@@ -71,7 +73,7 @@ def download(url, dest, progress=None, timeout=60):
     """Dosyayı indirir; geçerli bir Windows programı (MZ) değilse hata verir."""
     part = dest + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r, open(part, "wb") as f:
+    with ag.urlopen(req, timeout=timeout) as r, open(part, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
         while True:
@@ -124,7 +126,7 @@ def download_file(url, dest, magic=None, timeout=60):
     os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
     part = dest + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r, open(part, "wb") as f:
+    with ag.urlopen(req, timeout=timeout) as r, open(part, "wb") as f:
         while True:
             chunk = r.read(256 * 1024)
             if not chunk:

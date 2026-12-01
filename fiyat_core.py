@@ -227,7 +227,8 @@ def fetch_tcmb(timeout=12):
     import urllib.request
     req = urllib.request.Request("https://www.tcmb.gov.tr/kurlar/today.xml",
                                  headers={"User-Agent": "Mozilla/5.0 FiyatListesi"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    import ag
+    with ag.urlopen(req, timeout=timeout) as r:
         data = r.read()
     return parse_tcmb(data)
 
