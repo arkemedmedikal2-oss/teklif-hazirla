@@ -1,0 +1,95 @@
+﻿FİYAT LİSTESİ HAZIRLAYICI - KULLANIM
+====================================
+
+KURULUM (bir kere yapılır)
+--------------------------
+1) Bu klasörü bilgisayarda kalıcı bir yere çıkarın (ör. Belgeler\FiyatListesi).
+2) "Baslat.bat" dosyasına çift tıklayın.
+   - Python yoksa indirme sayfası açılır. Python'u kurun; kurulumun ilk
+     ekranında "Add python.exe to PATH" kutusunu işaretleyin. Sonra
+     Baslat.bat'a tekrar çift tıklayın.
+   - İlk açılışta gerekli eklentiler internetten kendiliğinden kurulur.
+3) İsterseniz "Exe_Yap.bat" ile tek dosyalık FiyatListesi.exe oluşturun.
+   Exe'yi başka bilgisayara taşırken sablon_teklif.docx dosyasını da aynı
+   klasöre koyun.
+
+EXCEL DOSYASI VE MARKALAR
+-------------------------
+- "Excel Dosyası Seç..." ile fiyat dosyanızı seçin. Program dosyadaki TÜM
+  sayfaları (i-stil, Arche ...) okur. Her sayfa bir marka olarak görünür.
+- Her sayfada Ürün Kodu, UBB, Ürün Adı ve Peşin / Bayi / Doğrudan Temin /
+  İhale sütunlarını başlıklardan kendisi bulur. Sayfalardaki başlıklar
+  farklı olabilir.
+- Bir sayfayı yanlış tanırsa "Sütunlar..." düğmesine basın, sayfayı seçin,
+  doğru sütunları seçip "Bu sayfa için uygula" deyin. Ürün sayfası olmayan
+  bir sayfayı (açıklama vb.) dışarıda tutmak için tüm alanları "(yok)" yapın.
+- Sağdaki "Markalar" kutularından hangi markalarda arama yapılacağını seçin.
+  Kod iki markada birden varsa program hangisi olduğunu sorar.
+- Excel'de fiyatları güncellediyseniz "Yenile"ye basmanız yeterli.
+- Eski .xls dosyaları açılmaz. Excel'de "Farklı Kaydet > .xlsx" yapın.
+
+LİSTE HAZIRLAMA
+---------------
+- Kod / UBB kutusuna ürün kodunu veya UBB'yi yazın, Adet'i girin, Enter'a basın.
+  Barkod okuyucu ile okutabilirsiniz (adet 1 olarak eklenir).
+- Ürün adının bir kısmını yazarsanız (ör. "otoklav") eşleşen ürünler listelenir.
+- Toplu Ekle: İhale listesindeki KOD ve ADET sütunlarını kopyalayıp yapıştırın.
+- "Seçili markaların TÜM ürünlerini ekle": bayiye tam fiyat listesi için.
+- Adet veya fiyatı değiştirmek için satıra çift tıklayın.
+  Listede satır seçiliyken + ve - tuşları adedi 1 artırır / azaltır. Birim Fiyat
+  sütununa çift tıklarsanız o ürüne elle fiyat yazabilirsiniz (sarı, *).
+
+DOLAR / EURO VE TL'YE ÇEVİRME
+----------------------------
+- Program her markanın para birimini Excel'den (fiyat hücresinin $ / € biçimi
+  veya başlıktaki USD / EUR yazısı) kendisi anlar. Sağdaki "Markalar ve para
+  birimleri" kutusunda her markanın yanında görünür (i-stil $, Arche €).
+  Yanlışsa oradan değiştirin; program hatırlar.
+- Liste dolar ve euro karışıksa toplamlar ayrı ayrı verilir
+  (GENEL TOPLAM ($) / GENEL TOPLAM (€)).
+- Kamu kurumları için "Fiyatları TL'ye çevir" kutusunu işaretleyin. Tüm
+  fiyatlar seçilen kurdan TL'ye çevrilir, tek GENEL TOPLAM TL çıkar.
+- Kurlar program açılırken TCMB'den otomatik alınır; "TCMB'den güncel kuru al"
+  ile yenileyebilirsiniz. Kur türü: Döviz Satış (varsayılan), Döviz Alış,
+  Efektif Satış, Efektif Alış. Kuru elle de yazabilirsiniz.
+  (TCMB her iş günü saat 15:30'da yeni kur yayımlar.)
+- "Kur bilgisini belgeye not olarak yaz" işaretliyse teklifin altına
+  "Döviz kurları (TCMB 30.11.2026 Döviz Satış kuru): 1 $ = ... TL" yazılır.
+
+FİYAT TÜRÜ (sağ üst)
+--------------------
+- Peşin / Bayi / Doğrudan Temin / İhale seçimine göre TÜM listenin fiyatları
+  anında değişir. Kısayollar: Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4.
+- Seçili türde fiyatı boş olan ürünler kırmızı görünür.
+- İskonto %: Excel fiyatlarına yüzde indirim uygular.
+- KDV ekle: Tablonun altına Ara Toplam / KDV / Genel Toplam yazar.
+
+ÇIKTI
+-----
+- PDF teklif (antetli)  Ctrl+P : Firma şablonunuz (sablon_teklif.docx)
+  doldurulur ve PDF'e çevrilir. Tarih bugünün tarihi olur, "Sayın" kutusundaki
+  kurum adı büyük harfle, Başlık ve Notlar şablondaki yerlerine yazılır.
+  Logo, adres, kaşe-imza şablondaki gibi kalır.
+  (PDF'e çevirme için bilgisayarda Microsoft Word kurulu olmalıdır.)
+- Word teklif (antetli)  Ctrl+W : Aynı belgeyi Word olarak verir, son
+  düzeltmeleri elle yapabilirsiniz.
+- Excel (formülsüz, bayi için)  Ctrl+E : Sadece değerler, formül yok.
+- Notlar kutusuna birden fazla not yazmak için ; ile ayırın.
+  Örn: KDV Hariç fiyattır.; Teslim süresi 15 gündür.
+- Çıktı düğmeleri pencerenin en altındadır.
+- Sağdaki "Belgede gösterilecek bilgiler" ile hangi sütunların çıkacağını
+  seçin (Ürün Kodu, UBB, Marka, Adet ...).
+- Şablonu değiştirmek isterseniz sağdaki "Şablonu değiştir..." ile başka bir Word
+  dosyası seçebilirsiniz. Şablonda: tarih, kurum adı, başlık, bir örnek
+  tablo (başlık satırı + ürün satırı + toplam satırı) ve madde işaretli not
+  bulunmalıdır.
+
+GÜNCELLEME
+----------
+Diğer bilgisayarların otomatik güncellenmesi için GUNCELLEME_REHBERI.txt
+dosyasına bakın.
+
+DENEME
+------
+Klasördeki "ornek_urun_listesi.xlsx" (i-stil ve ARCHE sayfalı örnek) ile
+programı deneyebilirsiniz.
