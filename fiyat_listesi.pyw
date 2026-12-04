@@ -109,10 +109,11 @@ class ScrollFrame(ttk.Frame):
 class SearchDialog(tk.Toplevel):
     """Kod / UBB / ad ile arama yapıp ürün seçme penceresi."""
 
-    def __init__(self, app, query="", qty=1.0):
+    def __init__(self, app, query="", qty=1.0, replace_index=None):
         super().__init__(app.root)
         self.app = app
-        self.title("Ürün Ara")
+        self.replace_index = replace_index      # doluysa: o kalemin ürünü değiştirilir
+        self.title("Ürün Ara" if replace_index is None else "Kalemin ürününü değiştir - yeni ürünü seçin")
         self.transient(app.root)
         self.geometry("980x480")
         self.minsize(600, 300)
@@ -199,6 +200,10 @@ class SearchDialog(tk.Toplevel):
         sel = self.tree.selection()
         if not sel:
             self.bell()
+            return
+        if self.replace_index is not None:
+            self.app.replace_product(self.replace_index, int(sel[0]))
+            self.destroy()
             return
         qty = core.parse_qty(self.qty_var.get())
         if not qty:
@@ -648,7 +653,7 @@ class App:
         tk.Label(legend, text="  ", bg="#ffd9d9").pack(side="left")
         ttk.Label(legend, text=" fiyatı / kuru yok     ", foreground="#666").pack(side="left")
         tk.Label(legend, text="  ", bg="#fff3c4").pack(side="left")
-        ttk.Label(legend, text=" fiyat elle girildi (*)     Adet/fiyat için satıra çift tıklayın;  + / - tuşları adedi artırır/azaltır.",
+        ttk.Label(legend, text=" fiyat elle girildi (*)     Çift tık: Kod/Ad sütunu = ürünü değiştir, Adet = adet, Fiyat = fiyat;  + / - adedi artırır/azaltır.",
                   foreground="#666").pack(side="left")
 
         btns = ttk.Frame(left)
@@ -656,6 +661,7 @@ class App:
         ttk.Button(btns, text="Adet", command=self.edit_qty).pack(side="left")
         ttk.Button(btns, text="+", width=3, command=lambda: self.bump(1)).pack(side="left", padx=(2, 0))
         ttk.Button(btns, text="−", width=3, command=lambda: self.bump(-1)).pack(side="left", padx=(2, 0))
+        ttk.Button(btns, text="Kodu değiştir", command=self.change_code).pack(side="left", padx=(4, 0))
         ttk.Button(btns, text="Fiyatı elle gir", command=self.edit_price).pack(side="left", padx=4)
         ttk.Button(btns, text="▲", width=3, command=lambda: self.move(-1)).pack(side="left")
         ttk.Button(btns, text="▼", width=3, command=lambda: self.move(1)).pack(side="left", padx=(2, 4))
@@ -689,6 +695,7 @@ class App:
         self.tree.bind("<Button-3>", self.on_right_click)
 
         self.menu = tk.Menu(root, tearoff=0)
+        self.menu.add_command(label="Ürün kodunu değiştir", command=self.change_code)
         self.menu.add_command(label="Adedi değiştir", command=self.edit_qty)
         self.menu.add_command(label="Birim fiyatı elle gir", command=self.edit_price)
         self.menu.add_command(label="Elle girilen fiyatı kaldır", command=self.clear_manual)
@@ -1018,7 +1025,7 @@ class App:
                 if idx is None:
                     lost.append(kod or ubb)
                     continue
-                new_lines.append(core.Line(cat.products[idx], l.qty, l.manual_price, l.manual_cur))
+                new_lines.append(core.Line(cat.products[idx], l.qty, l.manual_price, l.manual_cur, l.kod_override))
             self.lines = new_lines
 
         brands = ", ".join("%s (%d ürün, %s)" % (n, sum(1 for p in cat.products if p.sheet == n),
@@ -1208,15 +1215,7 @@ class App:
 
     def add_product(self, idx, qty, refresh=True):
         p = self.cat.products[idx]
-        for i, l in enumerate(self.lines):
-            if l.prod is p:
-                l.qty += qty
-                if refresh:
-                    self.refresh(select=i)
-                self.status_var.set("%s zaten listedeydi, adedi %s yapıldı." %
-                                    (self.cat.text(p, "ad") or self.cat.text(p, "kod"), core.fmt_qty(l.qty)))
-                return
-        self.lines.append(core.Line(p, qty))
+        self.lines.append(core.Line(p, qty))     # aynı ürün tekrar eklenirse de ayrı kalem olur
         if refresh:
             self.refresh(select=len(self.lines) - 1)
         pr = self.cat.price(p, self.source_var.get())
@@ -1278,7 +1277,7 @@ class App:
                 if l.manual_price is not None:
                     tags = ("manual",)
             self.tree.insert("", "end", iid=str(i), tags=tags, values=(
-                i + 1, l.prod.sheet, self.cat.text(l.prod, "kod"), self.cat.text(l.prod, "ubb"),
+                i + 1, l.prod.sheet, core.line_text(self.cat, l, "kod"), self.cat.text(l.prod, "ubb"),
                 self.cat.text(l.prod, "ad"), core.fmt_qty(l.qty), fiyat,
                 core.fmt_money(t, " " + core.sym(cur)) if t is not None else "-"))
         keep = [str(i) for i in keep if 0 <= i < len(self.lines)]
@@ -1312,6 +1311,8 @@ class App:
         self.tree.selection_set(item)
         if name in ("fiyat", "tutar"):
             self.edit_price()
+        elif name in ("kod", "ubb", "ad", "marka"):
+            self.change_code()
         else:
             self.edit_qty()
 
@@ -1328,6 +1329,61 @@ class App:
             messagebox.showinfo(APP_TITLE, "Önce listeden bir satır seçin.")
             return None
         return sel
+
+    def change_code(self):
+        """Seçili kalemin ürün kodunu değiştirir (Excel'de varsa ürünü değiştirir, yoksa sadece kod yazısını)."""
+        sel = self._selection_or_warn()
+        if not sel:
+            return
+        i = sel[0]
+        l = self.lines[i]
+        cur = core.line_text(self.cat, l, "kod")
+        s = simpledialog.askstring(
+            "Ürün kodunu değiştir",
+            "%s. kalem: %s\n\nYeni ürün kodu veya UBB:\n"
+            "(Excel'de varsa kalem o ürüne dönüşür; adet aynı kalır.)" % (i + 1, self.cat.text(l.prod, "ad")),
+            initialvalue=cur, parent=self.root)
+        if s is None:
+            return
+        q = s.strip()
+        if not q:
+            if l.kod_override:
+                l.kod_override = None
+                self.refresh(select=i)
+                self.status_var.set("%d. kalemin kodu Excel'deki haline döndü." % (i + 1))
+            return
+        if q == cur:
+            return
+        found = self.cat.find_all(q)
+        if not found:
+            idx = self.cat.find_any_sheet(q, q, l.prod.sheet)     # seçili olmayan markalarda da ara
+            found = [idx] if idx is not None else []
+        if len(found) == 1:
+            self.replace_product(i, found[0])
+        elif len(found) > 1:
+            SearchDialog(self, q, l.qty, replace_index=i)
+        elif messagebox.askyesno(
+                APP_TITLE, "'%s' Excel'de bulunamadı.\n\nÜrün aynı kalsın, sadece bu kalemin belgede görünen "
+                           "kodu '%s' olarak değiştirilsin mi?\n(Ürün adı, UBB ve fiyat değişmez.)" % (q, q)):
+            l.kod_override = q
+            self.refresh(select=i)
+            self.status_var.set("%d. kalemin kodu '%s' olarak değiştirildi (ürün ve fiyat aynı)." % (i + 1, q))
+
+    def replace_product(self, i, idx):
+        """i. kalemin ürününü katalogdaki idx ürünüyle değiştirir; adet korunur."""
+        if not (0 <= i < len(self.lines)):
+            return
+        l = self.lines[i]
+        old = core.line_text(self.cat, l, "kod")
+        l.prod = self.cat.products[idx]
+        l.kod_override = None
+        note = ""
+        if l.manual_price is not None:
+            l.manual_price, l.manual_cur = None, None
+            note = "  (elle girilen fiyat kaldırıldı, yeni ürünün fiyatı kullanılıyor)"
+        self.refresh(select=i)
+        self.status_var.set("%d. kalem: %s -> [%s] %s %s%s" % (
+            i + 1, old, l.prod.sheet, self.cat.text(l.prod, "kod"), self.cat.text(l.prod, "ad"), note))
 
     def edit_qty(self):
         sel = self._selection_or_warn()
@@ -1553,7 +1609,8 @@ class App:
             "discount": self.discount_var.get(),
             "lines": [{"marka": l.prod.sheet, "kod": self.cat.text(l.prod, "kod"),
                        "ubb": self.cat.text(l.prod, "ubb"), "ad": self.cat.text(l.prod, "ad"),
-                       "qty": l.qty, "manual": l.manual_price, "manual_cur": l.manual_cur}
+                       "qty": l.qty, "manual": l.manual_price, "manual_cur": l.manual_cur,
+                       "kod_override": l.kod_override}
                       for l in self.lines],
         }
         try:
@@ -1587,7 +1644,7 @@ class App:
                 lost.append("%s %s" % (d.get("kod") or d.get("ubb"), d.get("ad", "")))
                 continue
             self.lines.append(core.Line(self.cat.products[idx], core.parse_qty(d.get("qty")) or 1, d.get("manual"),
-                                        d.get("manual_cur")))
+                                        d.get("manual_cur"), d.get("kod_override")))
         self.musteri_var.set(data.get("musteri", ""))
         self.baslik_var.set(data.get("baslik", self.baslik_var.get()))
         self.not_var.set(data.get("notlar", self.not_var.get()))

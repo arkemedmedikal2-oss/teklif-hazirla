@@ -2,7 +2,7 @@
 # Programın sürümü. Her güncellemede bu numara büyütülür (1.0.0 -> 1.0.1 -> 1.1.0 ...).
 # GitHub bu numarayı görünce yeni EXE'yi derleyip yayınlar; diğer bilgisayarlar da
 # açılışta bu numaraya bakarak güncellenir.
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 # Güncellemelerin alınacağı yer. GitHub'da derlenirken otomatik doldurulur
 # (ör. "github:kullaniciadi/teklif-hazirla"). Kendi web sitenizden dağıtmak isterseniz
@@ -10,6 +10,6 @@ VERSION = "1.0.2"
 UPDATE_SOURCE = ""
 
 # Bu sürümde neler değişti (güncelleme sorulurken kullanıcıya gösterilir).
-NOTES = """- Güncelleme / TCMB kuru için sertifika (SSL) hatasına kalıcı çözüm:
-  gerekirse Windows'un kendi indirme aracı (curl / PowerShell) kullanılır
+NOTES = """- Aynı ürün tekrar eklenince adet artmaz, ayrı kalem olarak eklenir
+- Kalemin ürün kodu değiştirilebilir (Kod sütununa çift tıklayın veya "Kodu değiştir")
 """

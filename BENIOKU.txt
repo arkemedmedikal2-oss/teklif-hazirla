@@ -35,6 +35,12 @@ LİSTE HAZIRLAMA
 - Ürün adının bir kısmını yazarsanız (ör. "otoklav") eşleşen ürünler listelenir.
 - Toplu Ekle: İhale listesindeki KOD ve ADET sütunlarını kopyalayıp yapıştırın.
 - "Seçili markaların TÜM ürünlerini ekle": bayiye tam fiyat listesi için.
+- Aynı ürünü tekrar eklerseniz adet artmaz, listeye ayrı kalem olarak eklenir.
+- Kalemin ürün kodunu değiştirmek için Kod (veya Ürün Adı) sütununa çift
+  tıklayın ya da "Kodu değiştir" düğmesine basın. Yeni kod Excel'de varsa kalem
+  o ürüne dönüşür (adet aynı kalır, fiyat yeni üründen gelir). Excel'de yoksa
+  sadece belgede görünen kod değişir. Kutuyu boşaltıp Tamam derseniz kod
+  Excel'deki haline döner.
 - Adet veya fiyatı değiştirmek için satıra çift tıklayın.
   Listede satır seçiliyken + ve - tuşları adedi 1 artırır / azaltır. Birim Fiyat
   sütununa çift tıklarsanız o ürüne elle fiyat yazabilirsiniz (sarı, *).

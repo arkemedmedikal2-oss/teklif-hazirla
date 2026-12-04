@@ -707,6 +707,14 @@ class Line:
     qty: float = 1.0
     manual_price: float = None   # elle girilen birim fiyat (varsa)
     manual_cur: str = None       # elle girilen fiyatın para birimi
+    kod_override: str = None     # bu kalemde belgede görünecek farklı ürün kodu (varsa)
+
+
+def line_text(cat, line, key):
+    """Kalemin bir bilgisini döndürür (elle değiştirilmiş ürün kodu dahil)."""
+    if key == "kod" and line.kod_override:
+        return line.kod_override
+    return cat.text(line.prod, key)
 
 
 def line_currency(cat, line, money=None):
@@ -809,7 +817,7 @@ def build_table(cat, lines, source, discount, columns, money=None):
             elif key == "tutar":
                 r.append(line_total(cat, l, source, discount, money))
             else:
-                r.append(cat.text(l.prod, key))
+                r.append(line_text(cat, l, key))
         rows.append(r)
         curs.append(line_currency(cat, l, money))
     return headers, rows, curs
