@@ -159,6 +159,20 @@ del "%~f0"
 """
 
 
+def clean_env():
+    """Yeni açılacak EXE için ortam değişkenleri.
+    Tek dosyalık (PyInstaller) EXE çalışırken _MEIPASS2 / _PYI_* gibi değişkenler tanımlar; bunlar yeni
+    EXE'ye geçerse o EXE eski sürümün silinmiş geçici klasörünü arar ve 'Python DLL' hatası verir."""
+    env = {k: v for k, v in os.environ.items()
+           if not (k.upper().startswith("_MEI") or k.upper().startswith("_PYI"))}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    for k in ("TCL_LIBRARY", "TK_LIBRARY"):      # eski sürümün geçici klasörünü gösterebilir
+        v = env.get(k, "")
+        if "_MEI" in v.upper():
+            env.pop(k, None)
+    return env
+
+
 def install_and_restart(new_exe, current_exe=None):
     """Yeni EXE'yi, bu program kapandıktan sonra mevcut EXE'nin yerine koyar ve yeniden açar.
     Çağıran taraf hemen ardından programı kapatmalıdır."""
@@ -166,7 +180,7 @@ def install_and_restart(new_exe, current_exe=None):
     fd, bat = tempfile.mkstemp(suffix=".bat", prefix="fiyat_guncelle_")
     with os.fdopen(fd, "w", encoding="ascii", newline="\r\n") as f:
         f.write(_SWAP_BAT)
-    env = dict(os.environ)
+    env = clean_env()
     env["FL_NEW"] = os.path.abspath(new_exe)
     env["FL_CUR"] = current
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
